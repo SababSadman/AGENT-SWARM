@@ -55,19 +55,35 @@ You can also type:
 2. Pieces that don't depend on each other run at the same time, up to four at once.
 3. Claude checks the results and reports back. If a model fails twice, the work moves to a stronger one.
 
-| Work | Usually goes to | If it's harder |
-|---|---|---|
-| Research | Claude Haiku or Sonnet | Claude Opus |
-| Coding | GPT-6.2 Sol | Claude Opus |
-| Planning | The Claude model you're chatting with | Claude Opus |
-| Debugging | GPT-6.2 Sol | Sol at high effort, then Claude Opus |
-| Design | Claude Sonnet | Claude Opus |
-| Screenshots | GPT-6.1 Terra | Claude Opus |
-| Bulk simple work | GPT-6 Luna or Claude Haiku | Claude Sonnet |
+| Work | Starts with | If it's harder | Second opinion |
+|---|---|---|---|
+| Research | Claude Sonnet (Haiku for plain lookups) | Claude Opus | GPT-6.2 Sol |
+| Coding | GPT-6.2 Sol (Sonnet when it needs project judgment) | Claude Opus | Whichever side didn't write it |
+| Planning | The Claude model you're chatting with, or Sonnet | Claude Opus | GPT-6.2 Sol looks for gaps |
+| Debugging | Claude Sonnet | Claude Opus, or Sol at high effort | Whichever model hasn't tried yet |
+| Design | Claude Sonnet | Claude Opus | GPT-6.1 Terra checks screenshots |
+| Screenshots | GPT-6.1 Terra | Claude Opus | none |
+| Bulk simple work | Claude Haiku or GPT-6 Luna | Claude Sonnet | none |
+
+When a job is several of the same thing, such as five pages, Claude and Codex work on different pages at the same time. Claude sets up the shared styles and data first so the pages match, gives the pages that need more judgment to Claude models and the plain ones to Codex, then has each side check the other's work.
 
 This is a guide. Claude can choose differently when the task calls for it.
 
 Running in parallel saves time, not tokens. The token savings come from using cheaper models, short instructions, and not splitting small jobs.
+
+## Design tools (optional)
+
+For design and layout work, Claude picks one lead design skill for the job and adds others only when needed. These are separate projects by other people. The plugin works without them, but uses them if they're installed:
+
+| Tool | Good for | Set it up |
+|---|---|---|
+| [Taste Skill](https://github.com/leonxlnx/taste-skill) | New websites and landing pages | `claude plugin marketplace add https://github.com/leonxlnx/taste-skill.git`<br>`claude plugin install taste-skill@taste-skill` |
+| [Mobbin](https://github.com/mobbin/skills) | Seeing how real apps handle a screen. Needs a paid Mobbin plan. | `claude plugin marketplace add mobbin/skills`<br>`claude plugin install mobbin@mobbin` |
+| [fontpool](https://github.com/travisvaleri/fontpool) | Finding and installing fonts | Follow the project's instructions for the server and its skill |
+| [21st.dev](https://21st.dev) | React components, UI builds and layout reviews | Follow the instructions on its site |
+| UI UX Pro Max | Palettes, styles and UX rules | Install the skill of that name |
+
+It can also use Claude's own design tools, including its design canvas. To change which tool leads which job, edit [`design.md`](agent-swarm/skills/swarm/references/design.md).
 
 ## Safety
 

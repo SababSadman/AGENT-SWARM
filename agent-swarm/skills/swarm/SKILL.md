@@ -13,28 +13,44 @@ Assign the work yourself from what you know of each model and this task. Do not 
 
 1. **Is it worth splitting?** Every worker spends roughly 15,000 tokens just starting up. If the job is small, or each step needs the one before, do it yourself.
 2. **Find the independent pieces.** Two pieces are independent when neither needs the other's output and they edit different folders. Start all of those together, in one message, at most 4 at once.
+   When the pieces are the same kind of work (several pages, several components, several endpoints), do not send them all to one model. Share them out across both sides, as in "Many pieces of the same work" below.
 3. **Agree the joins first.** If pieces must fit together, settle names, data shapes and file locations yourself and put them in every brief.
 4. **Keep working.** While workers run, do your own piece. Do not repeat theirs or poll them.
 
 ## Who is good at what
 
-Starting points, not rules. Pick the cheapest model you expect to get it right first time, since a failed cheap attempt costs more than a good one.
+Starting points, not rules. Claude is the stronger family overall, so it leads wherever judgment, reading or hard reasoning matters. Codex gets the work it does as well as Claude or better: well-specified code, and a fresh pair of eyes on Claude's work. Pick the cheapest model you expect to get it right first time, since a failed cheap attempt costs more than a good one.
 
-| Work | Usually | Harder |
-|---|---|---|
-| Research and reading a lot | Haiku or Sonnet, one per question | Opus to weigh the findings |
-| Coding from a clear spec | Sol, low or medium | Opus |
-| Planning | You | Opus |
-| Debugging | Sol, medium | Sol at high, then Opus |
-| Design (UI or system) | Sonnet for small tweaks | Opus |
-| Screenshots and images | Terra | Opus |
-| Bulk simple work | Luna or Haiku | Sonnet |
+| Work | Start with | Move up to | Second opinion |
+|---|---|---|---|
+| Research and reading a lot | Sonnet, one per question (Haiku for plain lookups) | Opus to weigh the findings | Sol, high effort |
+| Coding from a clear spec | Sol, medium (Sonnet when it needs project judgment) | Opus | Whichever side did not write it |
+| Planning | You, or Sonnet for a small plan | Opus | Sol, looking for gaps |
+| Debugging | Sonnet, with the failing output in the brief | Opus, or Sol at high effort | Whichever model has not tried yet |
+| Design (UI or system) | Sonnet for small tweaks | Opus | Terra, checking screenshots |
+| Screenshots and images | Terra | Opus | none |
+| Bulk simple work | Haiku or Luna | Sonnet | none |
 
-Start on the harder column when the task touches several parts of the project, is a new design, or a mistake would be costly (logins, payments, deleting data). Move up after two failures, and pass on what was tried.
+Start in the "Move up to" column when the task touches several parts of the project, is a new design, or a mistake would be costly (logins, payments, deleting data). Move up after two failures, and pass on what was tried.
 
-Claude and Codex have separate limits and you already spend Claude's, so when both would do equally well, send it to Codex.
+Claude and Codex have separate limits. When both would do equally well, send it to Codex to save Claude's. When Claude would do it better, use Claude.
+
+**For any design, layout or styling work, read `${CLAUDE_SKILL_DIR}/references/design.md` first.** It says which design skill leads each job.
+
+For other work, use any installed skill whose description fits, and name it in the worker's brief.
 
 **Fable and Astra are off limits** unless the user agrees for that one task. When Opus and Sol have both failed, stop and ask. Name the model, what was tried, and why it fell short. Never pass `--allow-astra` or `model: "fable"` before they say yes.
+
+## Many pieces of the same work
+
+When the job is several of the same thing, such as pages, components or endpoints, run Claude and Codex workers side by side on different pieces. Do not wait for one side to finish before starting the other.
+
+1. **Build the shared base yourself first.** Put colours, fonts, spacing, layout components, data shapes and file names in one file, and give every worker its path. This is what keeps pages by different models looking like one product.
+2. **Share the pieces by what each needs.** Give the pieces that need taste or judgment (landing page, main dashboard, anything new) to Claude. Give the plain, well-specified ones (forms, settings, list and detail pages) to Sol. If the pieces are all alike, alternate them so both limits are used and both sides finish at about the same time.
+3. **Start them together.** Send the Claude workers with the Agent tool and the Codex jobs with one `batch` call, all in the same message. At most 4 workers in total, not 4 per side. Each worker gets its own folder.
+4. **Cross-check at the end.** Have each side look over the other's page, for style that does not match the base and for broken links between pages. Fix what they find yourself unless it is large.
+
+Example: five pages. Claude (Sonnet or Opus) builds Home and Dashboard, Sol builds Login, Settings and Billing, with all five reading the same `shared/` base. You wire up the navigation after they finish.
 
 ## Spend tokens where they count
 
@@ -43,7 +59,7 @@ Claude and Codex have separate limits and you already spend Claude's, so when bo
 - Use the lowest effort that will do. Raise it for hard reasoning, not for long tasks.
 - For a follow-up, resume the same Codex thread or message the same Claude agent. A new one has to learn everything again.
 - Check work by reading the diff and running the tests, not by rereading every file.
-- Get a second opinion from the other side (Opus or Sol) only for risky changes or decisions that are costly to undo.
+- Get a second opinion, from the model family that did not do the work, only for risky changes or decisions that are costly to undo. The table's last column says who.
 
 ## Claude workers
 

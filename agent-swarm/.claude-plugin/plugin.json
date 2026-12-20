@@ -1,6 +1,6 @@
 {
   "name": "agent-swarm",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Routes research, coding, planning, debugging and design between Claude and Codex, with a live panel. Runs only when you mention it.",
   "types": "./types/index.d.ts"
 }
