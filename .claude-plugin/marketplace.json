@@ -1,0 +1,11 @@
+{
+  "name": "agent-swarm",
+  "owner": { "name": "SababSadman" },
+  "plugins": [
+    {
+      "name": "agent-swarm",
+      "source": "./agent-swarm",
+      "description": "Claude manages, Codex helps. Runs only when you mention it."
+    }
+  ]
+}
