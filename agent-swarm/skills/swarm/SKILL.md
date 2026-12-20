@@ -29,6 +29,7 @@ Starting points, not rules. Claude is the stronger family overall, so it leads w
 | Debugging | Sonnet, with the failing output in the brief | Opus, or Sol at high effort | Whichever model has not tried yet |
 | Design (UI or system) | Sonnet for small tweaks | Opus | Terra, checking screenshots |
 | Screenshots and images | Terra | Opus | none |
+| Running builds, tests, linters | Haiku, told to return only the verdict and failing lines | Sonnet | none |
 | Bulk simple work | Haiku or Luna | Sonnet | none |
 
 Start in the "Move up to" column when the task touches several parts of the project, is a new design, or a mistake would be costly (logins, payments, deleting data). Move up after two failures, and pass on what was tried.
@@ -54,16 +55,42 @@ Example: five pages. Claude (Sonnet or Opus) builds Home and Dashboard, Sol buil
 
 ## Spend tokens where they count
 
+- Cost is context size times number of calls, so keep your own context small. Hand work off when it takes several calls or produces a lot of output (file dumps, logs, grep walls). A single `git status`, a small file or one search is cheaper to do yourself.
 - Give workers file paths and line numbers, not pasted contents. Include what you already know so they do not search for it again.
-- Keep long reading in workers, and have them return conclusions only.
+- Keep long reading in workers, and have them return conclusions only. Never paste long files, logs or command output into your own replies: point to `path:line` and quote only the lines that matter.
+- When the task is finished, suggest `/clear`. In a long task, suggest `/compact <what to keep>` after each phase. If the user returns after more than an hour idle, suggest `/clear` first, because resuming a large session after its cache expired re-writes the whole context at double the input price.
 - Use the lowest effort that will do. Raise it for hard reasoning, not for long tasks.
 - For a follow-up, resume the same Codex thread or message the same Claude agent. A new one has to learn everything again.
 - Check work by reading the diff and running the tests, not by rereading every file.
 - Get a second opinion, from the model family that did not do the work, only for risky changes or decisions that are costly to undo. The table's last column says who.
 
+## Briefs and results
+
+Every worker, Claude or Codex, gets a brief that stands alone. Write it as a short plan file in your scratchpad (for Codex this is the `--prompt-file`). It holds:
+
+- the task in the user's words;
+- decisions already made, and what you ruled out;
+- the files to start from;
+- the check that proves it works (a test or command);
+- the rules below.
+
+**Rules for workers that change code:**
+
+- Stay inside the brief. No refactors, renames or extras it did not ask for.
+- If the brief is wrong or cannot be done as written, stop and say why. Do not invent a different design.
+- Never weaken, skip or delete a test to make it pass.
+- Do not commit, push, or delete files it did not create.
+- End with a `Result:` line: DONE or BLOCKED, the files changed, the check run and its outcome (pass and fail counts, or the failing lines), and anything skipped or unsure.
+
+**Rules for read-only workers** (research, lookups, review): answer first, in a sentence or two. Give each location as `path:line` with only the few lines that prove it. Say what was looked for and not found, so nobody searches again. Stop as soon as the question is answered. If it needs judgment ("why does this happen"), say so and stop, since that goes to a stronger model.
+
+You review the `Result:` line, read the diff and run the check yourself before reporting success. Send the work back until it is right.
+
 ## Claude workers
 
-Use the Agent tool with an explicit `model` (`haiku`, `sonnet` or `opus`) and a short, clear `description`, since the panel shows it. The user naming the swarm is their request to use agents. If you already run on the right model, do the work yourself.
+Use the Agent tool with an explicit `model` (`haiku`, `sonnet` or `opus`) and a short, clear `description`, since the panel shows it. A built-in agent called without `model` runs on your own model, which may cost more than the job needs. The user naming the swarm is their request to use agents. If you already run on the right model, do the work yourself.
+
+If the `reduce-ai-spend` plugin is installed, its agents already have a model and limits set: `reduce-ai-spend:recon` (lookups), `:runner` (builds and tests), `:builder` (code from a plan file), `:investigator` (root causes) and `:architect` (design and review). Use them for those jobs instead of a plain agent.
 
 ## Codex workers
 
@@ -97,7 +124,7 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/codex-run.mjs" run --model sol --effort medi
 - Each result ends with a line giving the status, job id, thread id and tokens.
 - `list` shows this session's jobs, and `cancel <job id>` stops one.
 
-Codex cannot see this chat. Each brief needs the goal, the relevant files, constraints, what was already tried, and how to tell it is done. Leave out passwords, keys and personal details.
+Codex cannot see this chat, so its brief must stand alone (see "Briefs and results"). Leave out passwords, keys and personal details.
 
 ## Safety
 
@@ -108,3 +135,5 @@ Codex cannot see this chat. Each brief needs the goal, the relevant files, const
 ## Report
 
 Give the result first, then one line per worker: model, job, outcome, and tokens when known. Say what was not tested.
+
+When the user asks what the swarm used, run `node "${CLAUDE_PLUGIN_ROOT}/scripts/swarm-report.mjs" --session current` and give the totals and its "Worth a look" lines. Without `--session` it covers every swarm session, and `--days N` limits it to recent ones.

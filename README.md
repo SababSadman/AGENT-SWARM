@@ -71,6 +71,28 @@ This is a guide. Claude can choose differently when the task calls for it.
 
 Running in parallel saves time, not tokens. The token savings come from using cheaper models, short instructions, and not splitting small jobs.
 
+## See what the swarm used
+
+[`swarm-report.mjs`](agent-swarm/scripts/swarm-report.mjs) reads this computer's own records and shows the tokens each swarm session used, split into the Claude manager, Claude workers and Codex workers. It needs only Node, which the plugin already uses.
+
+```
+node agent-swarm/scripts/swarm-report.mjs                    # every swarm session
+node agent-swarm/scripts/swarm-report.mjs --session current  # the session it runs in
+node agent-swarm/scripts/swarm-report.mjs --days 7 --top 3   # last 7 days, 3 biggest sessions
+node agent-swarm/scripts/swarm-report.mjs --json             # machine-readable
+```
+
+Or ask Claude "what did the swarm use?" during a swarm task.
+
+It shows:
+
+- tokens per side and per model, with new tokens (fresh input, cache writes, output) apart from cached input, which costs far less;
+- each session's workers: model, job, tokens, time and outcome;
+- how much of your Codex 5-hour and weekly limits is used;
+- things worth a look: workers too small to be worth starting, failed Codex jobs, Opus doing most of the Claude work, and sessions whose context grew past 300k.
+
+It reports tokens, not dollars, because Claude and Codex count against separate limits. A session counts as a swarm session once it loaded the swarm skill or started a Codex job. Codex jobs run before this version saved no token counts, so their counts are taken from Codex's own logs.
+
 ## Design tools (optional)
 
 For design and layout work, Claude picks one lead design skill for the job and adds others only when needed. These are separate projects by other people. The plugin works without them, but uses them if they're installed:

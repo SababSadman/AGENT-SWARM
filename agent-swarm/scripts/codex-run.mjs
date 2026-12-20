@@ -228,6 +228,8 @@ async function run(argv) {
   }
   if (timedOut) { job.status = 'failed'; errorText = `timed out after ${minutes} min` }
   if (job.status === 'failed') job.note = (errorText || stderr.trim().split('\n').pop() || `exit code ${code}`).slice(0, 300)
+  // Kept for swarm-report.mjs. Codex counts cached input inside input_tokens.
+  if (usage) job.usage = { input: usage.input_tokens ?? 0, cached: usage.cached_input_tokens ?? 0, output: usage.output_tokens ?? 0 }
   job.endedAt = job.updatedAt = Date.now()
   for (let tries = 0; tries < 5; tries++) {
     try { save(job); break } catch { await new Promise(done => setTimeout(done, 200)) }
