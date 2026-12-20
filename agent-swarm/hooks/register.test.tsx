@@ -72,7 +72,7 @@ test('Astra and Fable are refused when the person does not say yes', async ($, o
   })
   await $.prompt.submit({ text: 'swarm this', wait: false, origin: { kind: 'composer' } })
   const astra = { tool: 'Bash', command: RUN.replace('sol', 'astra --allow-astra') } as const
-  const fable = { tool: 'Agent', description: 'Hard bug', prompt: 'x', model: 'fable' } as const
+  const fable = { tool: 'Agent', description: 'Hard bug', prompt: 'x', model: 'fable', effort: 'high' } as const
 
   expect((await $.tool.call(astra)).deny).toBeDefined()
   expect((await $.tool.call(fable)).deny).toBeDefined()
@@ -81,6 +81,34 @@ test('Astra and Fable are refused when the person does not say yes', async ($, o
   expect((await $.tool.call(astra)).deny).toBe(undefined)
   expect((await $.tool.call(fable)).deny).toBe(undefined)
   expect(ran.length).toBe(2)
+})
+
+test('swarm workers need a model and medium or high effort', async ($, on) => {
+  on('clock.now', () => ({ value: 1000 }))
+  on('prompt.submit', (_, e) => ({ text: e.text }))
+  on('tool.call', () => ({ result: {} }))
+  type Extra = {
+    subagent_type?: string
+    model?: 'haiku' | 'sonnet' | 'opus'
+    effort?: 'low' | 'medium' | 'high' | 'xhigh' | 'max'
+  }
+  const agent = async (extra: Extra) =>
+    (await $.tool.call({ tool: 'Agent', description: 'Find login code', prompt: 'x', ...extra })).deny
+
+  expect(await agent({})).toBe(undefined) // asleep until named
+  await $.prompt.submit({ text: 'swarm this', wait: false, origin: { kind: 'composer' } })
+
+  expect(await agent({})).toMatch(/needs a model/)
+  expect(await agent({ subagent_type: 'Explore', effort: 'medium' })).toMatch(/needs a model/)
+  expect(await agent({ model: 'sonnet' })).toMatch(/medium or high/)
+  expect(await agent({ model: 'opus', effort: 'xhigh' })).toMatch(/medium or high/)
+  expect(await agent({ model: 'sonnet', effort: 'low' })).toMatch(/medium or high/)
+  expect(await agent({ model: 'sonnet', effort: 'medium' })).toBe(undefined)
+  expect(await agent({ model: 'opus', effort: 'high' })).toBe(undefined)
+  expect(await agent({ model: 'haiku' })).toBe(undefined)
+  expect(await agent({ subagent_type: 'reduce-ai-spend:recon', effort: 'high' })).toBe(undefined)
+  expect(await agent({ subagent_type: 'reduce-ai-spend:architect' })).toMatch(/medium or high/)
+  expect(await agent({ subagent_type: 'fork' })).toBe(undefined)
 })
 
 test('the panel draws on every surface', async ($, on) => {

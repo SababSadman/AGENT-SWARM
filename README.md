@@ -51,19 +51,21 @@ You can also type:
 
 ## How it works
 
-1. Claude reads the task and decides whether splitting it is worthwhile. It does small jobs itself, because every extra worker uses tokens just to start.
-2. Pieces that don't depend on each other run at the same time, up to four at once.
-3. Claude checks the results and reports back. If a model fails twice, the work moves to a stronger one.
+1. The Claude model you're chatting with acts as the manager. It plans the split, writes short briefs, and reviews the results. Reading, coding, test runs and debugging go to cheaper workers, because everything the manager reads stays in its context and is paid for again on every later step. It does only tiny jobs itself (one lookup, or up to 2 files and about 30 lines), since every worker uses tokens just to start.
+2. Pieces that don't depend on each other run at the same time: up to four Claude workers and four Codex jobs at once. Pieces that need earlier results run in the next wave.
+3. Every worker runs at medium effort, or high for debugging, planning, reviews, new designs and retries. The plugin refuses Claude workers started without a model or with any other effort, and the Codex script does the same for Codex jobs.
+4. Claude checks the results and reports back. If a worker fails, it gets one more try at high effort, then the work moves to a stronger model.
 
 | Work | Starts with | If it's harder | Second opinion |
 |---|---|---|---|
-| Research | Claude Sonnet (Haiku for plain lookups) | Claude Opus | GPT-6.2 Sol |
-| Coding | GPT-6.2 Sol (Sonnet when it needs project judgment) | Claude Opus | Whichever side didn't write it |
-| Planning | The Claude model you're chatting with, or Sonnet | Claude Opus | GPT-6.2 Sol looks for gaps |
-| Debugging | Claude Sonnet | Claude Opus, or Sol at high effort | Whichever model hasn't tried yet |
-| Design | Claude Sonnet | Claude Opus | GPT-6.1 Terra checks screenshots |
-| Screenshots | GPT-6.1 Terra | Claude Opus | none |
-| Bulk simple work | Claude Haiku or GPT-6 Luna | Claude Sonnet | none |
+| Research | Claude Sonnet, medium (Haiku for plain lookups) | Claude Opus, high | GPT-6.2 Sol, high |
+| Coding | GPT-6.2 Sol, medium (Sonnet when it needs project judgment) | Claude Opus, high | Whichever side didn't write it |
+| Planning | The Claude model you're chatting with, or Sonnet, high | Claude Opus, high | GPT-6.2 Sol looks for gaps |
+| Debugging | Claude Sonnet, high | Claude Opus or Sol, high | Whichever model hasn't tried yet |
+| Design | Claude Sonnet, medium | Claude Opus, high | GPT-6.1 Terra checks screenshots |
+| Screenshots | GPT-6.1 Terra, medium | Claude Opus, high | none |
+| Builds and tests | Claude Haiku, returning only failures | Claude Sonnet, medium | none |
+| Bulk simple work | Claude Haiku or GPT-6 Luna, medium | Claude Sonnet, medium | none |
 
 When a job is several of the same thing, such as five pages, Claude and Codex work on different pages at the same time. Claude sets up the shared styles and data first so the pages match, gives the pages that need more judgment to Claude models and the plain ones to Codex, then has each side check the other's work.
 

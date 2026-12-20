@@ -137,6 +137,23 @@ const approve = async ($: EngineInterface, model: string, task: string) => {
 
 const UNCHECKED = 'Agent Swarm could not check this command. Try it again.'
 
+// Built-in agents run on the manager's own model unless the call names one.
+const BUILT_IN = ['', 'general-purpose', 'Explore', 'Plan', 'claude']
+const EFFORTS = ['medium', 'high']
+
+/** Why the swarm refuses this Claude worker; undefined lets it run (SKILL.md, "Effort"). */
+export const workerRefusal = (e: { subagent_type?: string; model?: string; effort?: string }) => {
+  const type = e.subagent_type ?? ''
+  if (type === 'fork') return undefined // runs on the manager's model and effort whatever is passed
+  if (!e.model && BUILT_IN.includes(type)) {
+    return 'Agent Swarm needs a model on every worker, or it runs on yours. Call it again with model "haiku" (lookups, test runs), "sonnet" (most work) or "opus" (hard design, planning, review), and effort "medium" or "high".'
+  }
+  if (e.effort ? !EFFORTS.includes(e.effort) : e.model !== 'haiku') {
+    return 'Agent Swarm runs workers at medium or high effort. Call it again with effort "medium" (most jobs) or "high" (debugging, planning, reviews, new designs, retries).'
+  }
+  return undefined
+}
+
 /** Why a shell command that starts a Codex job may not run; undefined lets it. */
 const refusal = async ($: EngineInterface, command: string) => {
   if (!/codex-run\.mjs["']?\s+(run|batch)\b/.test(command)) return undefined
@@ -217,8 +234,10 @@ export const register: Register = on => {
   }).catch(($, e, next) => (next.called ? next(e) : { deny: UNCHECKED }))
 
   on('tool.call', { tool: 'Agent' }, async ($, e, next) => {
-    if (!/fable/i.test(String(e.model ?? ''))) return next(e)
     if (!(await read($, swarm)).activeSince) return next(e)
+    const deny = workerRefusal(e)
+    if (deny) return { deny }
+    if (!/fable/i.test(String(e.model ?? ''))) return next(e)
     if (await approve($, 'Claude Fable', e.description)) return next(e)
     return { deny: 'The user did not approve Fable. Use another model or ask what they prefer.' }
   }).catch(($, e, next) =>

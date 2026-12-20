@@ -13,7 +13,8 @@ import { parseArgs } from 'node:util'
 
 const MODELS = { sol: 'gpt-6.2-sol', terra: 'gpt-6.1-terra', luna: 'gpt-6-luna' }
 const NEEDS_APPROVAL = { astra: 'gpt-6.3-astra' }
-const EFFORTS = ['low', 'medium', 'high', 'xhigh']
+// Medium for most jobs, high for debugging, planning and reviews (SKILL.md, "Effort").
+const EFFORTS = ['medium', 'high']
 const STALE_MS = 30_000
 const MAX_PARALLEL = 4
 // Every answer is read by Claude, so a long one is paid for twice.
